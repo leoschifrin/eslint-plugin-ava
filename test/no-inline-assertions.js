@@ -53,5 +53,47 @@ ruleTester.run('no-inline-assertions', rule, {
 			errors,
 			output: 'const title = getTitle(); test(title, {exec: t => {t.true(fn())}});',
 		},
+		{
+			// Keep returning promises
+			code: 'test("my test name", t => t.throwsAsync(fn));',
+			errors,
+			output: 'test("my test name", t => {return t.throwsAsync(fn)});',
+		},
+		{
+			code: 'test("my test name", async t => t.notThrowsAsync.skip(fn));',
+			errors,
+			output: 'test("my test name", async t => {return t.notThrowsAsync.skip(fn)});',
+		},
+		{
+			code: 'test("my test name", t => t.try(fn).then(attempt => attempt.commit()));',
+			errors,
+			output: 'test("my test name", t => {return t.try(fn).then(attempt => attempt.commit())});',
+		},
+		{
+			code: 'test("my test name", t => helper(t));',
+			errors,
+			output: 'test("my test name", t => {return helper(t)});',
+		},
+		{
+			code: 'test("my test name", t => t.context.helper(t));',
+			errors,
+			output: 'test("my test name", t => {return t.context.helper(t)});',
+		},
+		{
+			code: 'test("my test name", t => t.is.skip(fn(), 1));',
+			errors,
+			output: 'test("my test name", t => {t.is.skip(fn(), 1)});',
+		},
+		{
+			// Keep parentheses inside the braces
+			code: 'test("my test name", t => (t.true(fn())));',
+			errors,
+			output: 'test("my test name", t => {(t.true(fn()))});',
+		},
+		{
+			code: 'test("my test name", t => (\n helper(t)\n));',
+			errors,
+			output: 'test("my test name", t => {return (\n helper(t)\n)});',
+		},
 	],
 });

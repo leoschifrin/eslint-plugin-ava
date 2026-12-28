@@ -12,7 +12,7 @@ Translations: [Français](https://github.com/avajs/ava-docs/blob/main/fr_FR/rela
 
 The test implementation should not purely consist of an inline assertion as assertions do not return a value and having them inline also makes the tests less readable.
 
-This rule is fixable. It will wrap the assertion in braces `{}`. It will not do any whitespace or style changes.
+This rule is fixable. It will wrap the assertion in braces `{}`, and add `return` if the call could return a promise. It will not do any whitespace or style changes.
 
 ## Examples
 

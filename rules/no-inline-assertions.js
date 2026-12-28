@@ -3,6 +3,22 @@ import util from '../util.js';
 
 const MESSAGE_ID = 'no-inline-assertions';
 
+const promiseMethods = new Set(['notThrowsAsync', 'throwsAsync', 'try']);
+
+/** Check whether a call is an assertion which does not return a promise. */
+const isSynchronousAssertion = ({callee}) => {
+	if (
+		callee.type !== 'MemberExpression'
+		|| !util.isTestObject(util.getNameOfRootNodeObject(callee))
+		|| util.isPropertyUnderContext(callee)
+	) {
+		return false;
+	}
+
+	const {name} = util.getRootNode(callee).property;
+	return Boolean(name) && !promiseMethods.has(name);
+};
+
 const create = context => {
 	const ava = createAvaRule(context.sourceCode);
 	const {sourceCode} = context;
@@ -22,7 +38,17 @@ const create = context => {
 				context.report({
 					node,
 					messageId: MESSAGE_ID,
-					fix: fixer => [fixer.insertTextBefore(body, '{'), fixer.insertTextAfter(body, '}')],
+					fix(fixer) {
+						// The body can be in parentheses, which are not part of the node.
+						const arrow = sourceCode.getTokenBefore(body, token => token.value === '=>');
+						const bodyStart = sourceCode.getTokenAfter(arrow);
+
+						return [
+							// AVA waits for a returned promise.
+							fixer.insertTextBefore(bodyStart, isSynchronousAssertion(body) ? '{' : '{return '),
+							fixer.insertTextAfter(functionArgument, '}'),
+						];
+					},
 				});
 			}
 		}),
